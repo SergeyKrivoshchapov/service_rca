@@ -39,3 +39,21 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv*/
+.env
+
+# Datasets
+runs/
+campaigns/
+campaigns_*/
+results/
+graph-*/
+traces.json
+
+# Temporary files
+*.bak
+*.zip
