@@ -1,5 +1,4 @@
 """Offline Max-Deviation for a run recorded by otel_rca_v2.py (Python 3.10+)."""
-
 import argparse
 import csv
 import json
@@ -22,6 +21,7 @@ def timestamp(value):
 
 def read_run(folder, meta):
     begin, start, end = [timestamp(meta[k]) for k in ("baseline_start", "start", "end")]
+    normal_end = timestamp(meta.get("baseline_end",meta.get("on_requested",meta["start"])))
     window = int(meta["window_seconds"])
     if window <= 0 or not begin < start < end:
         raise ValueError("Проверьте границы интервалов и window_seconds")
@@ -40,7 +40,7 @@ def read_run(folder, meta):
             seen.add((name, t))
             service = samples[name]
             # Используем только окна, целиком принадлежащие одной фазе.
-            if begin <= t - window and t <= start:
+            if begin <= t - window and t <= normal_end:
                 phase = 0
             elif start <= t - window and t <= end:
                 phase = 1
@@ -51,11 +51,7 @@ def read_run(folder, meta):
                 if raw.lower() in ("", "nan", "null", "na"):
                     continue
                 value = float(raw)
-                if (
-                    not math.isfinite(value)
-                    or value < 0
-                    or (key == "error_fraction" and value > 1)
-                ):
+                if not math.isfinite(value) or value < 0 or (key == "error_fraction" and value > 1):
                     raise ValueError(f"Строка {reader.line_num}: {key}={raw}")
                 service[key][phase].append(value)
     if not samples:
@@ -91,17 +87,13 @@ def rank(samples, floors):
         if scores:
             row["metrics_used"] = len(scores)
             row["score"] = max(scores.values())
-            row["driver"] = "+".join(
-                k for k, v in scores.items() if v == row["score"] and v > 0
-            )
+            row["driver"] = "+".join(k for k, v in scores.items() if v == row["score"] and v > 0)
         results.append(row)
-    results.sort(
-        key=lambda r: r["score"] if r["score"] is not None else -1, reverse=True
-    )
+    results.sort(key=lambda r: r["score"] if r["score"] is not None else -1, reverse=True)
     for i, row in enumerate(results):
         if row["score"] is None:
             continue
-        if not i or row["score"] != results[i - 1]["score"]:
+        if not i or row["score"] != results[i-1]["score"]:
             position = i + 1
         row["rank"] = position
     return results
@@ -111,9 +103,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="Папка с metrics.csv и incident.json")
     parser.add_argument("--latency-floor", type=float, default=1.0, help="мс")
-    parser.add_argument(
-        "--error-floor", type=float, default=0.01, help="доля, 0.01 = 1 п.п."
-    )
+    parser.add_argument("--error-floor", type=float, default=0.01, help="доля, 0.01 = 1 п.п.")
     parser.add_argument("--rps-floor", type=float, default=0.1, help="запросов/с")
     args = parser.parse_args()
     floors = dict(zip(METRICS, (args.latency_floor, args.error_floor, args.rps_floor)))
@@ -123,9 +113,7 @@ def main():
         meta = json.loads((args.run / "incident.json").read_text(encoding="utf-8"))
         results = rank(read_run(args.run, meta), floors)
         if all(r["score"] is None for r in results):
-            raise ValueError(
-                "Нет полных окон с данными для оценки. Проверьте даты и окно."
-            )
+            raise ValueError("Нет полных окон с данными для оценки. Проверьте даты и окно.")
         output = args.run / "ranking_multi.csv"
         with tempfile.TemporaryDirectory(dir=args.run) as tmp:
             file = Path(tmp) / output.name
@@ -139,10 +127,8 @@ def main():
     print("Место  Сервис                 Балл    Метрик   Главный признак")
     for row in results:
         score = "—" if row["score"] is None else format(row["score"], ".3f")
-        print(
-            f"{row['rank'] or '—':>4}   {row['service']:<20} {score:>9}   "
-            f"{row['metrics_used']}/3     {row['driver'] or '—'}"
-        )
+        print(f"{row['rank'] or '—':>4}   {row['service']:<20} {score:>9}   "
+              f"{row['metrics_used']}/3     {row['driver'] or '—'}")
     print(output)
     # Правильный ответ используется только после расчёта рейтинга.
     source = meta.get("source")
