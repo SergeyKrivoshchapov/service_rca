@@ -1,52 +1,38 @@
-# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
 
-# Virtual environments
 .venv*/
 venv/
 env/
 
-# Datasets and telemetry
 /campaigns/
 /campaigns_2h/
 /runs/
 /graph-*/
 /traces*.json
 
-# Experiment results
 /results/
 *.pt
 *.pth
 *.ckpt
 
-# Temporary files
 *.bak
 *.tmp
 *.log
 
-# IDE
-.idea/
-.vscode/
-*.swp
-
-# Environment
 .env
 .env.*
 
-# OS
 .DS_Store
 Thumbs.db
 
-# Python
 __pycache__/
 *.py[cod]
 .venv*/
 .env
 
-# Datasets
 runs/
 campaigns/
 campaigns_*/
@@ -54,6 +40,7 @@ results/
 graph-*/
 traces.json
 
-# Temporary files
 *.bak
 *.zip
+
+*.md
