@@ -13,7 +13,6 @@ env/
 /graph-*/
 /traces*.json
 
-/results/
 *.pt
 *.pth
 *.ckpt
