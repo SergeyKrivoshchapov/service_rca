@@ -43,3 +43,9 @@ traces.json
 *.zip
 
 *.md
+
+
+results/**/*.pt
+results/**/*.pth
+results/**/*.ckpt
+results/**/*.safetensors
