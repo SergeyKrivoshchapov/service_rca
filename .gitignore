@@ -35,7 +35,6 @@ __pycache__/
 runs/
 campaigns/
 campaigns_*/
-results/
 graph-*/
 traces.json
 
@@ -49,3 +48,8 @@ results/**/*.pt
 results/**/*.pth
 results/**/*.ckpt
 results/**/*.safetensors
+
+results/rca_ml_v2/cache-*/
+
+core
+core.[0-9]*

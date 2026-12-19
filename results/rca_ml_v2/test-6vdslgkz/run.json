@@ -1,0 +1,44 @@
+{
+  "action": "test",
+  "version": "b37828af9248279d01529276a84e46bb9cf5534e3ddc970e82014edd1aa3601d",
+  "series": "30f02fc7348ff53a5fef2beb5a6db17c92d9cbac47c899742613fc110fd5e06f",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "profiles": [
+    "red",
+    "extended"
+  ],
+  "epochs": null,
+  "weights": "results/rca_ml_v2/train-5_uul_6d",
+  "files": {
+    "schema.json": "7323074e50fd029998696802b2da173b1a8396f4ba3a4ac9659c76d6086aaad6",
+    "vocab.json": "a67206273f2e5417dd8c25b452133b62f94c0dd6fc466024d86d3284f091f94c",
+    "index.json": "186d778d418084827abc5d50bcc72fea1cb793c7bc4445ab073a08bc329cbdfe"
+  },
+  "candidates": [
+    "frontend",
+    "frontend-proxy",
+    "cart",
+    "checkout",
+    "payment",
+    "shipping",
+    "currency",
+    "quote",
+    "product-catalog",
+    "recommendation",
+    "ad",
+    "email",
+    "image-provider",
+    "accounting",
+    "fraud-detection",
+    "agent",
+    "chatbot",
+    "mcp"
+  ],
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.5",
+  "repeats": 5
+}
