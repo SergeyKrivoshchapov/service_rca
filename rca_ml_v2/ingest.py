@@ -8,6 +8,7 @@ import torch
 import timing as tm
 from rca_features.source import validate, stamp
 from rca_features import pack, SERVICES
+from rca_features.policy import POLICY, excluded_service, check_feature
 from rca_bench.data import require, sha, convert, Case
 from rca_bench.modalities import load_log, log_features, anomaly_events, LOG_FIELDS
 from rca_bench.models.microrank import prepare
@@ -19,18 +20,19 @@ def read(p):
 
 def windows(path, a, b, width, step):
     groups = {"normal": {}, "incident": {}}
-    for line in path.open():
-        row = json.loads(line)
-        group = row["phase"]
-        if group not in groups:
-            continue
-        validate(row, str(path))
-        lo = stamp(row["window_start_utc"])
-        require(
-            stamp(row["window_end_utc"]) == lo + width and lo not in groups[group],
-            str(path),
-        )
-        groups[group][lo] = row
+    with path.open() as src:
+        for line in src:
+            row = json.loads(line)
+            group = row["phase"]
+            if group not in groups:
+                continue
+            validate(row, str(path))
+            lo = stamp(row["window_start_utc"])
+            require(
+                stamp(row["window_end_utc"]) == lo + width and lo not in groups[group],
+                str(path),
+            )
+            groups[group][lo] = row
     result = []
     gaps = 0
     for phase, start, seconds in [("normal", a, 120), ("incident", b, 60)]:
@@ -44,46 +46,26 @@ def windows(path, a, b, width, step):
     return pack(*result), gaps
 
 
-def extras(root, index, b, d, coarse):
+def extras(root, b, d, coarse):
     names = d["names"].tolist()
-    fields = [
-        "probe.n",
-        "probe.error",
-        "probe.p95",
-        "async.n",
-        "async.delta",
-        "async.process",
-    ]
+    fields = ["async.n", "async.delta", "async.process"]
     x = np.zeros((29, len(names), len(fields)), dtype=np.float32)
 
     def bins(t):
         return range(max(0, int((t - b - 4) // 2) + 1), min(29, int((t - b) // 2) + 1))
 
     groups = {}
-    for p in index["probes"]:
-        t = p["end_ns"] / 1e9
-        if p["service"] in names:
-            for k in bins(t):
-                groups.setdefault((k, names.index(p["service"])), []).append(
-                    (not 200 <= p["code"] < 300, (p["end_ns"] - p["start_ns"]) / 1e6)
+    with (root / "combined/graph/async_timing.csv").open() as src:
+        for row in csv.DictReader(src):
+            if excluded_service(row["caller"]) or row["callee"] not in names:
+                continue
+            start, end = int(row["consume_start_ns"]), int(row["consume_end_ns"])
+            for k in bins(end / 1e9):
+                groups.setdefault((k, names.index(row["callee"])), []).append(
+                    (float(row["start_delta_ms"]), (end - start) / 1e6)
                 )
     for (k, i), g in groups.items():
-        x[k, i, :3] = (
-            len(g),
-            np.mean([a for a, _ in g]),
-            np.percentile([v for _, v in g], 95),
-        )
-    groups = {}
-    for row in csv.DictReader((root / "combined/graph/async_timing.csv").open()):
-        if row["callee"] not in names:
-            continue
-        start, end = int(row["consume_start_ns"]), int(row["consume_end_ns"])
-        for k in bins(end / 1e9):
-            groups.setdefault((k, names.index(row["callee"])), []).append(
-                (float(row["start_delta_ms"]), (end - start) / 1e6)
-            )
-    for (k, i), g in groups.items():
-        x[k, i, 3:6] = [len(g), *np.median(g, axis=0)]
+        x[k, i] = [len(g), *np.median(g, axis=0)]
     x = np.log1p(np.maximum(x, 0))
     # Only use a complete 20s window whose end has already been observed.
     z = np.zeros((29, len(names), len(coarse["node_fields"])), np.float32)
@@ -186,9 +168,9 @@ def build(root, ref, info, folder):
     d, gaps = windows(root / "fine/dataset/snapshots.jsonl", a, b, 4, 2)
     coarse, g2 = windows(root / "combined/dataset/snapshots.jsonl", a, b, 20, 5)
     normal, _ = load_log(ref, "normal", a, a + 120, set())
-    logs, index = load_log(root, "incident", b, b + 60, set())
+    logs, _ = load_log(root, "incident", b, b + 60, set())
     log, tokens = log_features(normal, logs, b, len(d["names"]))
-    extra, fields = extras(root, index, b, d, coarse)
+    extra, fields = extras(root, b, d, coarse)
     values = np.concatenate([log.transpose(0, 1).numpy(), extra], 2)
     micro, stats = prepare(
         root / "combined/graph/spans.jsonl.gz", read(root / "incident.json")
@@ -196,6 +178,7 @@ def build(root, ref, info, folder):
     events = sorted(tokens + anomaly_events(d, b))
     arrays = dict(
         **d,
+        feature_policy=np.array(POLICY),
         extra=values,
         extra_fields=np.array(LOG_FIELDS + fields),
         events=np.array(json.dumps(events)),
@@ -214,6 +197,13 @@ def build(root, ref, info, folder):
 def loadcase(file, info):
     with np.load(file, allow_pickle=False) as z:
         d = {k: z[k] for k in z.files if not k.startswith("combined_")}
+    require("feature_policy" in d and d["feature_policy"].item() == POLICY,
+            "Старый кэш: требуется новая подготовка признаков")
+    require(not any(excluded_service(s) for s in d["names"]),
+            "Служебный узел в кэше")
+    require(not any(str(e[2]).lower().startswith("k6/") or
+                    excluded_service(e[0]) or excluded_service(e[1]) for e in d["edge_keys"]),
+            "Синтетическое ребро в кэше")
     raw, inputs, schema = convert(d)
     mats = []
     for i in range(2):
@@ -233,9 +223,12 @@ def loadcase(file, info):
     schema["extended"]["x"] += d["extra_fields"].tolist()
     for profile in schema.values():
         for name in profile["x"] + list(profile["edge"]):
-            require(not any(t in name.lower() for t in ("cpu", "memory", "inactive_file", "resource.")), "Запрещённый признак " + name)
+            check_feature(name)
     c = Case(info, raw, inputs)
     c.events = json.loads(d["events"].item())
+    require(all(s in SERVICES and "k6/" not in event.lower() and
+                "rca-load" not in event.lower() for _, s, event in c.events),
+            "Синтетическое событие в кэше")
     cov = dict(
         **info,
         gaps4=int(d["gaps"][0]),

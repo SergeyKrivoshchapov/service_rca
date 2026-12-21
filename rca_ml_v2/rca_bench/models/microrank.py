@@ -7,6 +7,7 @@ from datetime import datetime
 import numpy as np
 import torch
 from ..data import SERVICES
+from rca_features.policy import excluded_service
 
 
 def epoch(t):
@@ -22,6 +23,24 @@ def exclusive(span, children):
         occupied += max(0, min(y, b) - max(x, end))
         end = max(y, end)
     return (b - a - occupied) / 1e6
+
+
+def application_trace(group):
+    # Preserve real application spans even if a synthetic load client is
+    # their ancestor. Bypass excluded client/monitoring spans by parent ID.
+    result = {}
+    for key, span in group.items():
+        if excluded_service(span["service"]):
+            continue
+        parent = span["parent"]
+        visited = {key}
+        while parent in group and excluded_service(group[parent]["service"]):
+            if parent in visited:
+                break
+            visited.add(parent)
+            parent = group[parent]["parent"]
+        result[key] = dict(span, parent=parent)
+    return result
 
 
 def prepare(path, meta):
@@ -41,7 +60,10 @@ def prepare(path, meta):
     slo = defaultdict(list)
     incident = []
     op = lambda s: (s["service"], s["operation"])
-    for g in groups.values():
+    for group in groups.values():
+        g = application_trace(group)
+        if not g:
+            continue
         roots = [s for s in g.values() if not s["parent"]]
         if len(roots) != 1 or any(
             s["parent"] and s["parent"] not in g for s in g.values()

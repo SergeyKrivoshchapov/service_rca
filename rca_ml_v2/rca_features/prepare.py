@@ -1,6 +1,7 @@
 """One trial per sample. No source, fault, time, review or recovery input."""
 
 from collections import Counter
+from .policy import clean_snapshot
 import numpy as np
 from .schema import (
     SERVICES,
@@ -64,7 +65,7 @@ def arrays(rows, names, ekeys, mkeys):
 
 def pack(normal, incident):
     """Build aligned dense time series over a sparse, directed multigraph."""
-    rows = normal + incident
+    rows = [clean_snapshot(r) for r in normal + incident]
     names = list(SERVICES) + sorted(
         {n["service"] for r in rows for n in r["nodes"]} - set(SERVICES)
     )

@@ -4,6 +4,7 @@ from pathlib import Path
 import timing as tm
 from snapshot import materialize, graph
 import ingest, torch
+from rca_features.policy import POLICY
 import threading
 from explain import explain_case
 from rca_bench.models import ALGORITHMS, NETWORKS, diagfusion_otel as diag
@@ -22,11 +23,12 @@ class Predictor:
         ).hexdigest()
         if (
             run["action"] != "train"
+            or run.get("feature_policy") != POLICY
             or run["version"] != version
             or tuple(run["candidates"]) != SERVICES
         ):
             raise ValueError(
-                "Версия rca_ml_v2 или порядок сервисов отличается от обучения"
+                "Требуются веса rca_ml_v2 без k6 текущей версии"
             )
 
         def checked(key):

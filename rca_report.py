@@ -11,8 +11,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--train',type=Path,default=Path('results/rca_ml_v2/train-5_uul_6d'))
-p.add_argument('--test',type=Path,default=Path('results/rca_ml_v2/test-6vdslgkz'))
+p.add_argument('--train',type=Path,required=True)
+p.add_argument('--test',type=Path,required=True)
 p.add_argument('--out',type=Path,default=Path('results/rca_ml_v2/figures'))
 a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=True)
 plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':130,'savefig.dpi':300,'svg.fonttype':'none','axes.grid':True,'grid.alpha':.17,'axes.axisbelow':True})

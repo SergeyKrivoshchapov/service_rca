@@ -53,3 +53,5 @@ results/rca_ml_v2/cache-*/
 
 core
 core.[0-9]*
+
+results/rca_ml_v2_clean/cache-*/

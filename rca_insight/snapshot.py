@@ -11,7 +11,6 @@ from offline import (
     dataset,
     app_logs,
     audit_load,
-    add_clients,
     prom,
     dump,
     load,
@@ -42,7 +41,6 @@ def materialize(root, folder, a, job=None, b=None, c=None, ref=None):
     dump(root / "incident.json", meta)
     podrows = []
     metrics = []
-    k6 = []
     for phase, x, y in phases:
         samples = list(read(folder, "pods", x, y))
         if (
@@ -58,9 +56,7 @@ def materialize(root, folder, a, job=None, b=None, c=None, ref=None):
             raise Incomplete("Пропуски Kubernetes " + phase)
         for r in samples:
             podrows.append(dict(r, phase=phase, time=prom.iso(r["t"])))
-        k6.extend(
-            audit_load(root, phase, x, y, folder, app_logs.roster(samples[0]["pods"]))
-        )
+        audit_load(root, phase, x, y, folder, app_logs.roster(samples[0]["pods"]))
         grid = set(range(x + tm.WIDTH, y + 1, tm.STEP))
         for r in read(folder, "metrics", x + tm.WIDTH, y + 1):
             t = r.pop("t")
@@ -86,7 +82,6 @@ def materialize(root, folder, a, job=None, b=None, c=None, ref=None):
     meta_graph["source"] = {
         "provider": "OTLP HTTP JSON",
         "session": folder.name,
-        "extra_client_metrics": "k6",
         "graph_svg": "OTLP only",
     }
     dump(target / "summary.json", meta_graph)
@@ -109,9 +104,7 @@ def materialize(root, folder, a, job=None, b=None, c=None, ref=None):
         (fg / name).hardlink_to(target / name)
     dump(fg / "summary.json", dict(meta_graph, window_seconds=4, step_seconds=2))
     grid, _ = graph.read_run(fine)
-    add_clients(fg, k6, grid)
     dataset.build(fine, fg, fine / "dataset")
-    add_clients(target, k6, period)
     quality = dataset.build(root, target, root / "combined/dataset")
     import shutil
 

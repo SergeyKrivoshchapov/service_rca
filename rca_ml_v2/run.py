@@ -14,6 +14,7 @@ from rca_bench.train import train
 from rca_bench.net import Ranker
 from rca_bench.evaluate import display, table, save_json, evaluate
 from aggregate import aggregate
+from rca_features.policy import POLICY, DEFAULT_RESULTS
 
 
 def run(args):
@@ -43,9 +44,10 @@ def run(args):
         saved = read(trained / "run.json")
         require(
             saved["action"] == "train"
+            and saved.get("feature_policy") == POLICY
             and saved["version"] == version
             and saved["series"] == series,
-            "Другая серия или версия",
+            "Другая серия или версия признаков. Обучите модели заново без k6.",
         )
         for k, v in saved["files"].items():
             require(sha(trained / k) == v, "Изменены веса или схема " + k)
@@ -159,6 +161,8 @@ def run(args):
         out / "run.json",
         dict(
             action=args.action,
+            feature_policy=POLICY,
+            signal_group="original_collector_audit; may include k6; not a model feature",
             version=version,
             series=series,
             seeds=args.seeds,
@@ -173,13 +177,14 @@ def run(args):
         ),
     )
     print("Готово", out, flush=True)
+    return out
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["prepare", "train", "test"])
+    p.add_argument("action", choices=["prepare", "train", "test", "all"])
     p.add_argument("--campaign", type=Path, default=Path("campaigns_rca/stable_v5"))
-    p.add_argument("--results", type=Path, default=Path("results/rca_ml_v2"))
+    p.add_argument("--results", type=Path, default=Path(DEFAULT_RESULTS))
     p.add_argument("--weights", type=Path)
     p.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
     p.add_argument(
@@ -194,4 +199,10 @@ if __name__ == "__main__":
         or len(a.profiles) != len(set(a.profiles))
     ):
         p.error("Проверьте параметры")
-    run(a)
+    if a.action == "all":
+        if a.weights:
+            p.error("--weights только для test")
+        trained = run(argparse.Namespace(**(vars(a) | {"action": "train"})))
+        run(argparse.Namespace(**(vars(a) | {"action": "test", "weights": trained})))
+    else:
+        run(a)

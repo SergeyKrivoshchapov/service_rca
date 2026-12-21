@@ -18,7 +18,7 @@ def weights(path=None):
     root = PROJECT / "results/rca_ml_v2"
     candidates = [f for f in root.glob("train-*/run.json") if f.is_file()]
     if not candidates:
-        raise RuntimeError("Нет завершённого обучения в results/rca_ml_v2")
+        raise RuntimeError("Нет завершённого обучения в results/rca_ml_v2 (сначала переобучите без k6)")
     return max(candidates, key=lambda f: f.stat().st_mtime).parent
 
 

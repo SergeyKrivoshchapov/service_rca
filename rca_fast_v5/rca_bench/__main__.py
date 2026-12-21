@@ -84,6 +84,9 @@ def one_seed(args, sets, schema, ready, folder, seed, vocab):
 
 
 def run(args):
+    if not args.audit_only:
+        raise SystemExit("Исторический оценщик использует старые признаки. "
+                         "Для оценки выполните python -B rca_ml_v2/run.py all")
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     out = args.out or Path("results") / datetime.now().strftime("suite-%Y%m%d-%H%M%S-%f")

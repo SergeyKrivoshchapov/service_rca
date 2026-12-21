@@ -14,8 +14,6 @@ def category(name):
         return "События трасс" if name[0] == "T" else "События метрик"
     if name.startswith(("messaging.", "async.")):
         return "Сообщения и Kafka"
-    if name.startswith("probe."):
-        return "Клиент k6"
     if name.startswith("in."):
         return "Входящие вызовы"
     if name.startswith("out."):
