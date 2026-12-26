@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 set -e
 
 NODE="otel-control-plane"
