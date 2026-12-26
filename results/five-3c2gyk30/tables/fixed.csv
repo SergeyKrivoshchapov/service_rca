@@ -1,0 +1,10 @@
+﻿Метод,Вход,Accuracy,Macro-F1,AUROC,Место,мс
+flow_v1,edges_delta,87.50%,0.8610,0.9853,1.22,3.4428
+gat,edges_delta,86.28%,0.8500,0.9818,1.27,2.6531
+mlp_pool,local+pool,86.28%,0.8524,0.9834,1.25,1.0764
+flow_v3,edges_delta,85.94%,0.8483,0.9846,1.23,5.3327
+graphsage,edges_delta,85.59%,0.8442,0.9832,1.25,1.7951
+graph_transformer,edges_delta,85.59%,0.8447,0.9828,1.26,4.4367
+mlp,local_only,35.42%,0.3543,0.7610,4.59,1.1133
+lstm,local_only,34.03%,0.3343,0.7538,4.69,1.8987
+transformer,local_only,34.03%,0.3456,0.7578,4.63,1.4943

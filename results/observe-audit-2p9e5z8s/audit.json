@@ -1,0 +1,18 @@
+{
+  "original_code_matches": true,
+  "changed_code": [],
+  "input_hashes_checked": true,
+  "trace_reconstruction_checked": true,
+  "feature_invariance_checked": true,
+  "all_trace_splits": false,
+  "split_time_check": true,
+  "mask_balance_check": true,
+  "summary_reproduced": true,
+  "caveats": [
+    "Variable masks use source and fault when constructing schedule; mask-only diagnostic cannot prove independence.",
+    "Async pairs were computed from full trace context before masking, then both endpoints filtered.",
+    "Repeatedly examined test set; intervals conditional on trained weights and fixed mask schedule.",
+    "Bootstrap with incidents paired across methods and seeds. Block variant resamples shared normal windows.",
+    "All 95% intervals are pointwise, without familywise correction. Ranking metrics are per incident."
+  ]
+}

@@ -1,0 +1,11 @@
+﻿Метод;Вход;Accuracy;Macro-F1;AUROC;Место;мс
+v2;edges_delta;92,53%;0,9279;0,9934;1,10;5,2513
+v1;edges_delta;92,53%;0,9261;0,9929;1,11;3,2047
+GAT;edges_delta;92,53%;0,9251;0,9939;1,09;2,4935
+GraphSAGE;edges_delta;92,53%;0,9232;0,9929;1,11;2,4601
+Graph Transformer;edges_delta;91,15%;0,9076;0,9920;1,12;4,0424
+DiagFusion*;events;51,74%;0,5124;0,8708;2,94;0,2855
+Transformer;local_only;41,67%;0,4094;0,7816;4,28;2,5045
+LSTM;local_only;41,32%;0,4100;0,7668;4,50;2,0249
+MLP;local_only;40,97%;0,3782;0,7904;4,14;1,5208
+Max-Deviation;red;6,25%;0,0559;0,4458;9,31;0,0572

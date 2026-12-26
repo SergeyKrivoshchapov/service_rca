@@ -1,0 +1,9 @@
+Run /home/serg/Desktop/sciwork/service_rca/results/observe4-84g9x03x
+Seeds (42, 43, 44). Each resample uses the same incidents for all models and seeds.
+Percentile CI 95%, 10000 draws. Block unit = incident.json reference.
+Resample whole blocks with replacement, retain every incident in each sampled block.
+Recalculate metrics per seed and average over seeds. F1 uses supported classes.
+Tied leaders split top_weight. Time is mean of per-seed medians of stored ms.
+Paired difference = flow_v3 minus comparator. Accuracy differences in percentage points.
+Negative differences favor v3 on mean_rank and median_ms. No multiplicity adjustment.
+Intervals condition on fitted weights and do not estimate retraining uncertainty.

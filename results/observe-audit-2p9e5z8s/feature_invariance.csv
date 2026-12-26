@@ -1,0 +1,4 @@
+mode,trial,label_perturbation,test_vocabulary_frozen,local_without_edges
+full,0001/try-1797608301669651348,pass,pass,pass
+fixed,0002/try-1797608399301087645,pass,pass,pass
+variable,0010/try-1797615483703612695,pass,pass,pass

@@ -1,0 +1,10 @@
+﻿method,profile,accuracy_pct
+flow_v1,edges_delta,56.17283950617284
+flow_v3,edges_delta,55.55555555555556
+graph_transformer,edges_delta,51.697530864197525
+graphsage,edges_delta,50.308641975308646
+gat,edges_delta,46.2962962962963
+mlp_pool,local+pool,44.75308641975309
+lstm,local_only,16.049382716049383
+mlp,local_only,9.876543209876543
+transformer,local_only,6.172839506172839

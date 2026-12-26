@@ -1,0 +1,4 @@
+mode,accuracy,chance
+full,0.0625,0.0625
+fixed,0.0625,0.0625
+variable,0.020833333333333332,0.0625
